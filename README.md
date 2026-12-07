@@ -16,6 +16,12 @@ cadence and renders it as a native macOS menu bar item from inside a real,
 signed `.app` bundle of its own, with its own LaunchAgent. The script does
 not change.
 
+| A tile in the menu bar | Its menu |
+| --- | --- |
+| ![A Disk Free tile in the menu bar](docs/screenshots/01-tile-in-menu-bar.png) | ![The tile's menu open](docs/screenshots/02-tile-menu-open.png) |
+
+The screenshots show the "Disk Free" example used in this README, marked SAMPLE VIEW.
+
 ## Why not a plugin host
 
 Plugin hosts run every script inside one process, so every item they draw is
@@ -89,6 +95,8 @@ part of the text):
 - Stacked two-line tile: `line2="label" line1color=#hex line2color=#hex`.
   Drawn as an image (non-template so each line keeps its colour), redrawn
   every poll.
+
+  ![A stacked two-line tile](docs/screenshots/03-stacked-tile.png)
 - One-shot notifications: extra lines in the title block carrying
   `notify=true ntitle="..." nmsg="..."`. Your script owns the dedupe (emit
   the line once per condition); the renderer presents it under this app's
@@ -152,6 +160,10 @@ scripts/install.sh --name "Disk Free" --script /path/to/diskfree.sh --interval 6
 
 That entry makes this row clickable, and no other:
 `Open Disk Utility | bash=/usr/bin/open param1=-a param2="Disk Utility"`.
+A row whose command is not on the list still shows, greyed out:
+
+![Open Disk Utility clickable, an unlisted row greyed out](docs/screenshots/05-unlisted-row-greyed.png)
+
 Quote a path or an argument with spaces inside the entry, as in a shell.
 
 Rows that build a command on the fly, for example
@@ -169,6 +181,9 @@ of your own (listed with `--allow-action`) work out the URL when clicked.
   never blocks the bar. A failing script renders `<Name> ?` with the error
   and a Retry now row that runs the script once forced (`MENUTILE_FORCE=1`,
   like `refresh=true force=true`) instead of disappearing.
+
+  ![A failing script with its error and Retry now](docs/screenshots/04-error-retry.png)
+
 - Script-only changes need no restart: the renderer re-runs the script every
   poll. A rebuilt bundle needs `launchctl bootout` then `bootstrap` of its
   agent, which `install.sh` does; `launchctl kickstart -k` refuses a
@@ -188,6 +203,8 @@ of your own (listed with `--allow-action`) work out the URL when clicked.
 covers the click-action allow list and the line splitting (nothing runs:
 the process launcher is replaced by a recorder); `tests/test_refresh.py`
 covers forced and queued refreshes without starting the menu bar. CI runs gitleaks on every push and weekly.
+
+![The test suite passing](docs/screenshots/06-tests-pass.png)
 
 ## Design principle
 
