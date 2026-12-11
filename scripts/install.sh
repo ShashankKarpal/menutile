@@ -72,7 +72,12 @@ APP="$HOME/Applications/$NAME.app"
 PLIST="$AGENTS/$LABEL.plist"
 
 command -v uv >/dev/null 2>&1 || fail "uv not found: brew install uv"
-PY="$(uv python find 3.14 2>/dev/null || true)"
+UVHELP="$(uv python find --help 2>/dev/null || true)"
+case "$UVHELP" in
+  *--managed-python*) ;;
+  *) fail "this uv does not know 'uv python find --managed-python': upgrade uv (brew upgrade uv)" ;;
+esac
+PY="$(uv python find 3.14 --managed-python 2>/dev/null || true)"
 [ -n "$PY" ] || fail "no uv-managed Python 3.14. Run: uv python install 3.14"
 UVPY="$(cd "$(dirname "$PY")/.." && pwd)"
 

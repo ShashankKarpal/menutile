@@ -62,7 +62,7 @@ rebuilds. Changing the identifier resets it.
 
 Requires macOS, [uv](https://docs.astral.sh/uv/) (`brew install uv`) and a
 uv-managed Python 3.14 (`uv python install 3.14`); the installer stops if uv
-finds no Python 3.14.
+finds no uv-managed Python 3.14.
 
 ```bash
 git clone https://github.com/ShashankKarpal/menutile.git
