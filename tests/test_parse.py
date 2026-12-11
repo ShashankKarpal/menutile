@@ -29,9 +29,9 @@ class ParseLine(unittest.TestCase):
         self.assertEqual(params["templateImage"], "aGVsbG8=")
 
     def test_stacked_title_params(self):
-        text, params = parse_line('96.31 | line2="kk1" line1color=#ff9f0a line2color=#ffffff')
+        text, params = parse_line('96.31 | line2="1" line1color=#ff9f0a line2color=#ffffff')
         self.assertEqual(text, "96.31")
-        self.assertEqual(params["line2"], "kk1")
+        self.assertEqual(params["line2"], "1")
         self.assertEqual(params["line1color"], "#ff9f0a")
 
     def test_bash_action_with_params_and_terminal(self):

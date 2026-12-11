@@ -10,11 +10,12 @@
 
 One menu bar app per status script, each with a real identity.
 
-You have a shell script that prints a menu bar item in the SwiftBar or xbar
-dialect: a title line, `---`, some rows. menutile runs that script on a
+You have a script that prints a menu bar item in a subset of the SwiftBar or
+xbar dialect: a title line, `---`, some rows. menutile runs that script on a
 cadence and renders it as a native macOS menu bar item from inside a real,
-signed `.app` bundle of its own, with its own LaunchAgent. The script does
-not change.
+ad hoc signed `.app` bundle of its own, with its own LaunchAgent. The script
+does not change, except that every click command it prints must be listed
+when you install the tile (see Dialect).
 
 | A tile in the menu bar | Its menu |
 | --- | --- |
@@ -59,7 +60,9 @@ rebuilds. Changing the identifier resets it.
 
 ## Install a tile
 
-Requires macOS 13 or newer and [uv](https://docs.astral.sh/uv/) (`brew install uv`).
+Requires macOS, [uv](https://docs.astral.sh/uv/) (`brew install uv`) and a
+uv-managed Python 3.14 (`uv python install 3.14`); the installer stops if uv
+finds no Python 3.14.
 
 ```bash
 git clone https://github.com/ShashankKarpal/menutile.git
@@ -67,18 +70,22 @@ cd menutile
 scripts/install.sh --name "Disk Free" --script /path/to/diskfree.sh --interval 60
 ```
 
-That installs a shared package venv at `~/.menutile-venv` (rumps only),
-builds `~/Applications/Disk Free.app`, renders
+That installs a shared package venv at `~/.menutile-venv` on that Python
+3.14 (rumps 0.4.0 or newer and its pyobjc dependencies), builds
+`~/Applications/Disk Free.app`, renders
 `~/Library/LaunchAgents/com.menutile.diskfree.plist`, boots it, and fails
 loudly if the item did not come up. Re-run the same command any time to
-repair; add `--rebuild` to recreate the venv.
+repair; add `--rebuild` to build a fresh venv (the old one is kept beside
+it as `~/.menutile-venv.old.<timestamp>`).
 
-Options: `--arg VALUE` (repeatable; each becomes one token for your script,
+Options: `--interval SECONDS` (default 60), `--arg VALUE` (repeatable; each becomes one token for your script,
 emitted as `--arg=VALUE` so a value that starts with dashes survives),
 `--bundle-id` and `--label` to override the defaults, `--icns FILE` for a
 Finder icon, `--allow-action "/abs/program arg ..."` (repeatable) to make
 one exact click command available to `bash=` rows (see the dialect below).
-`scripts/uninstall.sh --name "Disk Free"` removes the tile again.
+`scripts/uninstall.sh --name "Disk Free"` (plus `--label` if you set one)
+removes the tile's agent, bundle and log; the shared venv stays for other
+tiles.
 
 Before its first install the script checks that no app or process already
 carries the name you chose; a second app with the same name or bundle
@@ -92,12 +99,12 @@ part of the text):
 
 - Title line: text, `color=#rrggbb`, `templateImage=<base64 PNG>`; the
   image-only form `| templateImage=...`.
-- Stacked two-line tile: `line2="label" line1color=#hex line2color=#hex`.
+- Stacked two-line tile (menutile only): `line2="label" line1color=#hex line2color=#hex`.
   Drawn as an image (non-template so each line keeps its colour), redrawn
   every poll.
 
   ![A stacked two-line tile](docs/screenshots/03-stacked-tile.png)
-- One-shot notifications: extra lines in the title block carrying
+- One-shot notifications (menutile only): extra lines in the title block carrying
   `notify=true ntitle="..." nmsg="..."`. Your script owns the dedupe (emit
   the line once per condition); the renderer presents it under this app's
   identity, with an `osascript` fallback if the native call fails.
@@ -113,7 +120,8 @@ part of the text):
   result waits to be drawn (up to a second) runs right after it is drawn,
   forced if any of those was forced.
   `bash=/path param1=.. paramN=.. terminal=true|false`. Leading `--` marks
-  submenu depth, rendered as indentation.
+  submenu depth, rendered as indentation. A row with both `refresh=true`
+  and `bash=` only refreshes; its command does not run.
 - A `bash=` row is clickable only when it matches one `--allow-action`
   entry exactly: the entry's program path, or the file that path resolves
   to, with exactly the entry's arguments as `param1` to
@@ -140,6 +148,19 @@ part of the text):
   a parameter tail, so it could add a row that runs one of your listed
   commands.
 
+Not supported, and ignored: `href`, `font`, `image`, `sfimage`, `checked`,
+`alternate`, `dropdown`, `ansi`, `emojize`, `length` and `tooltip`. A row
+that uses xbar's `shell=` instead of `bash=` shows as plain text, is not
+clickable and is not logged; write `bash=`. The title is always trimmed,
+whatever `trim` says. Only the first title line is shown;
+SwiftBar-style cycling through several title lines does not happen.
+Submenus are flattened into indented rows. The refresh interval comes from
+`--interval`, not from the script's file name or SwiftBar metadata.
+
+Known limits: `terminal=true|false` is not part of an `--allow-action`
+entry, so a row can open a listed command in Terminal instead of in the
+background; two rows with the same text collapse into one.
+
 Output is read as UTF-8. A byte that is not valid UTF-8 shows as a
 replacement mark (U+FFFD) instead of failing the render, so the missing
 locale under a LaunchAgent no longer matters.
@@ -147,7 +168,8 @@ locale under a LaunchAgent no longer matters.
 ## Upgrading
 
 Since 2026-11-17 `bash=` rows run only commands you list. A tile installed
-before then still starts, but no `bash=` row in it is clickable, and its
+before then, once your clone has this code and the tile has restarted,
+still starts, but no `bash=` row in it is clickable, and its
 log says `--allow-root is no longer supported` if it was installed with
 that flag (`install.sh` itself now refuses `--allow-root`). Re-run your
 install command with one `--allow-action` per click command your script
@@ -202,7 +224,10 @@ of your own (listed with `--allow-action`) work out the URL when clicked.
 `tests/test_parse.py` covers the dialect parser; `tests/test_actions.py`
 covers the click-action allow list and the line splitting (nothing runs:
 the process launcher is replaced by a recorder); `tests/test_refresh.py`
-covers forced and queued refreshes without starting the menu bar. CI runs gitleaks on every push and weekly.
+covers forced and queued refreshes without starting the menu bar. The venv
+exists after your first install. CI runs only gitleaks
+(on every push, every pull request and weekly); the tests need macOS with
+rumps, so they run locally.
 
 ![The test suite passing](docs/screenshots/06-tests-pass.png)
 
@@ -210,6 +235,15 @@ covers forced and queued refreshes without starting the menu bar. CI runs gitlea
 
 Identity requires a bundle; logic stays in the script. The renderer draws
 what the script printed and never reimplements a script's behaviour.
+
+## Status
+
+No numbered releases yet: the `main` branch is the current version. The last
+change in behaviour was on 2026-11-17: click actions run only from an exact
+`--allow-action` list, and script output splits on newline only (see
+Upgrading). No new features scheduled; small fixes only. Each tile's own
+bundle reports version 1.0 in Finder; that is the tile's version, not
+menutile's.
 
 ## License
 
