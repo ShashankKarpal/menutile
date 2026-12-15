@@ -62,6 +62,15 @@
 - Review round 2 (/code-review medium, 4 findings). Checked with uv 0.13.14: `uv python find 3.14 --managed-python` still returns an active VIRTUAL_ENV or a .venv in the current folder, even one built on Homebrew Python (the same was true without the flag); `--system` added to the call returns uv's managed 3.14 instead. Not changed in this round (one more flag than the owner's listed change; owner decision, recorded in the project handoff): until then, run install.sh with no virtual environment active and not from a folder holding a .venv. Fixed: the README no longer says a Homebrew or other Python 3.14 is never used. Recorded, not changed: a failed `uv python find --help` (not only a missing flag) also reads "upgrade uv"; the fake uv never returns an interpreter, so no test covers a venv path.
 - scripts/make_bundle.sh was not touched; still byte-identical (cmp) to the switchdeck copy.
 
+## 2026-12-15: the installer never takes a virtual environment for the interpreter
+- Closes the owner decision recorded on 2026-12-11 (owner yes 2026-12-15): scripts/install.sh now runs `uv python find 3.14 --managed-python --system`. Without --system, uv can return a virtual environment instead of the installed Python, and the bundle and its PYTHONHOME need the installed one. The switchdeck installer gets the same change in the same round (its own commit).
+- Checked with uv 0.13.15 (scratch environments, 2026-12-15): with VIRTUAL_ENV set, --managed-python alone returns that environment, whatever Python it was built on; a .venv in the current folder or above is returned only when it was built on a uv-managed Python (one built on Homebrew Python is now skipped, unlike the 0.13.14 result recorded on 2026-12-11). With --system all these cases return uv's managed 3.14. `uv python find --system` is older than --managed-python (both in the uv 0.6.8 source), so the "upgrade uv" check needs no second flag.
+- Test first: tests/test_install_python.py gains a fake uv that answers like uv 0.13.15 with VIRTUAL_ENV set (the environment's python, unless --system is there), and the argument test also requires --system. Both red on the old line, green after. A stub launchctl first on PATH keeps these tests away from launchd should a run ever get past the lookup.
+- The 2026-12-11 rule "run install.sh with no virtual environment active" is no longer needed.
+- Suite 62 before, 63 after, run with another local venv that has rumps 0.4.0 on Python 3.14. README: no visible change (its requirement line is still true).
+- Reviews: /code-review medium, one round, no findings; security review, no findings (checked against uv's source: --system only removes the virtual environment candidates; if uv refuses the flag the installer stops).
+- scripts/make_bundle.sh was not touched; still byte-identical (cmp) to the switchdeck copy.
+
 ## Rules
 1. Never commit secrets; templates belong in *.example files.
 2. Public text names no private repository of the author's; the original host's name stays out of this repo, its history and its commit messages.

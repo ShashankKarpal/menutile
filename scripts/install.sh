@@ -77,7 +77,9 @@ case "$UVHELP" in
   *--managed-python*) ;;
   *) fail "this uv does not know 'uv python find --managed-python': upgrade uv (brew upgrade uv)" ;;
 esac
-PY="$(uv python find 3.14 --managed-python 2>/dev/null || true)"
+# --system: without it uv also returns an active virtual environment (or a .venv
+# in this folder or above), and the bundle needs the installed Python itself.
+PY="$(uv python find 3.14 --managed-python --system 2>/dev/null || true)"
 [ -n "$PY" ] || fail "no uv-managed Python 3.14. Run: uv python install 3.14"
 UVPY="$(cd "$(dirname "$PY")/.." && pwd)"
 
